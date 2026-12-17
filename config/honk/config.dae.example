@@ -1,0 +1,186 @@
+include {
+    secrets.dae
+}
+
+global {
+    wan_interface: auto
+    lan_interface: ens17
+    log_level: "warn,honk_outbound::alive::health=error,honk_core::control::runtime=error"
+    dial_mode: domain++
+    sniffing_timeout: 5s
+    auto_config_kernel_parameter: true
+    bootstrap_resolver: "223.5.5.5:53"
+    store_subscribe: true
+    nfqueue_enable: true
+    data_dir: "/var/lib/honk"
+    check_interval: 30s
+    check_tolerance: 150ms
+    udp_check_dns: '223.5.5.5:53', '8.8.8.8:53'
+    # TLS 指纹模拟 Chrome（抗 TLS 指纹识别）
+    tls_implementation: utls
+    # UDP/QUIC 预热（每组每 IP 族 top-N）
+    udp_warm_node_count: 2
+}
+
+assets {
+    geodata {
+        geosite: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat"
+        geoip: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat"
+        route: direct
+        checksum: false
+    }
+    subscription {
+        ua: "clash.meta"
+        interval: 21600s
+    }
+}
+
+subscription {
+    local_nodes: "http://127.0.0.1:8080/nodes.txt" {
+        route: direct
+        interval: 21600s
+    }
+    # CF Worker 订阅：?clash 才是 Clash YAML，?b64 的 security= 空会导致 beta.7 误当 TLS
+    cf_nodes: "http://127.0.0.1:8080/cf_nodes.yaml" {
+        route: direct
+        interval: 300s
+    }
+}
+
+group {
+    # 通用代理组：按你的节点名修改 filter
+    proxy {
+        filter: name(regex: ".*")  # 按你的节点名修改
+        policy: selector
+    }
+    # AI 服务：美国节点，自动优选（ai解锁节点不稳定，用 score 自动规避）
+    ai {
+        filter: name(regex: "美国|US|CF随机")
+        policy: selector
+    }
+    # 流媒体：美国专线节点（香港家宽专线带宽只有 8KB/s，排除）
+    streaming {
+        filter: name(regex: "美国.*专线|US.*专线|CF随机")
+        policy: selector
+    }
+
+    # YouTube 专用：全部美国节点，自动选优
+    youtube {
+        filter: name(regex: "美国|日本|US|JP|CF随机")
+        policy: selector
+    }
+    # Gemini 专用：日本节点，可手动选
+    gemini {
+        filter: name(regex: "日本|台湾|JP|TW|CF随机")
+        policy: selector
+    }
+    # TikTok 专用：美国节点，自动优选（地区敏感）
+    tiktok {
+        filter: name(regex: "美国|US|CF随机")
+        policy: selector
+    }
+    # Telegram 专用：IP 型流量，美国+日本节点
+    telegram {
+        filter: name(regex: "美国|日本|US|JP|CF随机")
+        policy: selector
+    }
+    # 兜底组：故障转移
+    final {
+        filter: name(regex: ".*")  # 按你的节点名修改
+        policy: selector
+    }
+}
+
+routing {
+    # 防 DNS/代理回环
+    pname(dnsmasq, systemd-resolved) && l4proto(udp) && dport(53) -> direct(must)
+    pname(sing-box, mihomo) -> direct(must)
+    dip(geoip: private) -> direct(must)
+        ipversion(6) && dip(2001:db8::/32) -> direct(must)  # 改成你所在运营商的 IPv6 前缀
+    l4proto(tcp, udp) && dport(53) -> direct(must)
+        domain(suffix: platformio.org) -> proxy
+    domain(geosite: category-ads-all) -> block
+
+    # 国内 QUIC 直连（国内 CDN 支持 h3；国外 QUIC 走 TCP 代理）
+    l4proto(udp) && dport(443) && dip(geoip: cn) -> direct(must)
+    # 禁止境外 QUIC（UDP 443），强制走 TCP
+    l4proto(udp) && dport(443) -> block
+
+    # Cloudflare Tunnel 直连（2026-12-09 新增：honk 代理导致 cftunnel.com:7844 TLS 失败）
+    domain(suffix: cftunnel.com) -> direct
+    dip(198.41.192.0/24, 198.41.200.0/24) -> direct
+
+    # 国内直连
+    # 示例：snssdk.com 走直连（含子域名）
+    domain(suffix: snssdk.com) -> direct
+    # 示例：快手系域名直连（含子域名）
+    domain(suffix: kuaishouzt.com) -> direct
+    domain(geosite: cn) -> direct
+    dip(geoip: cn) -> direct
+
+    # AI 服务 → ai 组（按需保留/修改）
+    domain(geosite: openai) -> ai
+    domain(suffix: openai.com, suffix: chatgpt.com, suffix: anthropic.com, suffix: claude.ai) -> ai
+
+    # 流媒体 → streaming 组
+    domain(geosite: netflix) -> streaming
+    domain(geosite: youtube) -> youtube
+    domain(geosite: disney) -> streaming
+    domain(geosite: hbo) -> streaming
+    domain(geosite: primevideo) -> streaming
+
+    # Gemini（地区敏感）→ 日本节点组
+    domain(suffix: gemini.google.com, suffix: bard.google.com, suffix: aistudio.google.com, suffix: generativelanguage.googleapis.com) -> gemini
+    # TikTok（地区敏感）→ 美国节点组
+    domain(geosite: tiktok) -> tiktok
+    domain(suffix: tiktok.com, suffix: tiktokv.com, suffix: tiktokcdn.com, suffix: byteoversea.com, suffix: ibytedtos.com) -> tiktok
+    # Telegram：域名 + DC IP 段（App 直连 IP，没有域名）
+    domain(geosite: telegram) -> telegram
+    dip(149.154.160.0/20, 91.108.4.0/22, 91.108.8.0/22, 91.108.12.0/22, 91.108.16.0/22, 91.108.20.0/22, 91.108.56.0/22, 95.161.64.0/20, 185.76.151.0/24, 91.105.192.0/23) -> telegram
+    # YouTube 全家桶（必须在 google 之前，否则被 google 规则捕获）
+    domain(suffix: googlevideo.com) -> youtube
+    domain(suffix: ytimg.com) -> youtube
+    domain(suffix: youtu.be) -> youtube
+    domain(suffix: yt3.ggpht.com) -> youtube
+    domain(suffix: youtubei.googleapis.com) -> youtube
+    domain(suffix: youtube.googleapis.com) -> youtube
+    domain(suffix: play.googleapis.com) -> youtube
+    domain(suffix: play-fe.googleapis.com) -> youtube
+    domain(geosite: google) -> proxy
+
+    # 国外其他 → proxy
+    domain(geosite: geolocation-!cn) -> proxy
+    fallback: final
+}
+
+dns {
+    bind: "0.0.0.0:53"
+    bind: "[::]:53"
+    use_host: true
+    ipversion_prefer: 4
+    client_subnet: auto
+    optimistic_cache: true
+    optimistic_cache_ttl: 600
+    max_cache_size: 10000
+    upstream {
+        domestic: "udp://223.5.5.5:53"
+        foreign: "https://8.8.8.8/dns-query?tls_server_name=dns.google" -> proxy
+        domestic_doh: "https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com" -> direct
+    }
+    routing {
+        request {
+            qname(geosite: category-ads-all) -> reject
+            qname(suffix: snssdk.com) -> domestic
+            qname(suffix: kuaishouzt.com) -> domestic
+            qname(geosite: cn) -> domestic
+            fallback: foreign
+        }
+        response {
+            upstream(foreign) -> accept
+            qname(geosite: private) -> accept
+            ip(geoip: cn) -> accept
+            fallback: foreign
+        }
+    }
+}
+

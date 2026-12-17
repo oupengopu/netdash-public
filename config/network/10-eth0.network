@@ -1,0 +1,10 @@
+# 可选：用 systemd-networkd 静态配置管理口 eth0（示例）
+# 复制到 /etc/systemd/network/ 并启用 systemd-networkd；按你的管理网段修改
+[Match]
+Name=eth0
+
+[Network]
+Address=192.168.1.46/24
+Gateway=192.168.1.2
+DNS=192.168.1.2
+IPv6AcceptRA=no

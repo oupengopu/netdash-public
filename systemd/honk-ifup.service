@@ -1,0 +1,13 @@
+[Unit]
+Description=honk router physical interfaces setup
+After=network.target
+Before=pppoe.service honk.service
+Wants=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/honk-ifup.sh
+
+[Install]
+WantedBy=multi-user.target

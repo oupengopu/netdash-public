@@ -1,0 +1,8 @@
+{
+  "192.168.1.10": {
+    "name": "Home Assistant",
+    "type": "静态",
+    "arp_bind": false,
+    "mac": ""
+  }
+}

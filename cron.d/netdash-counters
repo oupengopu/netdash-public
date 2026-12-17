@@ -1,0 +1,5 @@
+MAILTO=""
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# 计数器每日重置
+10 4 * * * root /usr/local/bin/netdash-cron-run.sh netdash-counters /usr/local/bin/netdash-counters-reset.sh

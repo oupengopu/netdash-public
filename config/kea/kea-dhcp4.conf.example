@@ -1,0 +1,100 @@
+{
+    "Dhcp4": {
+        "interfaces-config": {
+            "interfaces": [
+                "ens17"
+            ]
+        },
+        "control-socket": {
+            "socket-type": "unix",
+            "socket-name": "/run/kea/kea4-ctrl-socket"
+        },
+        "lease-database": {
+            "type": "memfile",
+            "persist": true,
+            "name": "/var/lib/kea/kea-leases4.csv",
+            "lfc-interval": 86400
+        },
+        "valid-lifetime": 21600,
+        "min-valid-lifetime": 3600,
+        "max-valid-lifetime": 345600,
+        "authoritative": true,
+        "option-data": [
+            {
+                "name": "ntp-servers",
+                "data": "192.168.1.5"
+            },
+            {
+                "name": "domain-name-servers",
+                "data": "192.168.1.5"
+            }
+        ],
+        "subnet4": [
+            {
+                "id": 1,
+                "subnet": "192.168.1.0/24",
+                "pools": [
+                    {
+                        "pool": "192.168.1.50 - 192.168.1.255"
+                    }
+                ],
+                "option-data": [
+                    {
+                        "name": "routers",
+                        "data": "192.168.1.5"
+                    },
+                    {
+                        "name": "subnet-mask",
+                        "data": "255.255.255.0"
+                    },
+                    {
+                        "name": "broadcast-address",
+                        "data": "192.168.1.255"
+                    }
+                ],
+                "reservations": [
+                    {
+                        "hostname": "example-pc",
+                        "hw-address": "02:00:00:00:00:01",
+                        "ip-address": "192.168.1.101"
+                    },
+                    {
+                        "hostname": "example-phone",
+                        "hw-address": "02:00:00:00:00:02",
+                        "ip-address": "192.168.1.102"
+                    }
+                ]
+            }
+        ],
+        "hooks-libraries": [
+            {
+                "library": "/usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_lease_cmds.so"
+            },
+            {
+                "library": "/usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_run_script.so",
+                "parameters": {
+                    "name": "/usr/share/kea/scripts/netdash-lease-event.sh"
+                }
+            },
+            {
+                "library": "/usr/lib/x86_64-linux-gnu/kea/hooks/libdhcp_stat_cmds.so"
+            }
+        ],
+        "host-reservation-identifiers": [
+            "hw-address",
+            "client-id"
+        ],
+        "client-classes": [
+            {
+                "name": "devlease_02_00_00_00_00_01",
+                "test": "substring(pkt4.mac,0,6) == 0x020000000001",
+                "valid-lifetime": 86400
+            },
+            {
+                "name": "devlease_02_00_00_00_00_02",
+                "test": "substring(pkt4.mac,0,6) == 0x020000000002",
+                "valid-lifetime": 43200
+            }
+        ]
+    }
+}

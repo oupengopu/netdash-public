@@ -1,0 +1,27 @@
+{
+  "wecom_key": "",
+  "foreign_hours": 1.0,
+  "new_device": false,
+  "ip_conflict": true,
+  "alert_honk": true,
+  "alert_dhcp": true,
+  "alert_pool": true,
+  "alert_key_devices": true,
+  "key_offline_minutes": 20,
+  "key_devices": [
+    {
+      "ip": "192.168.1.2",
+      "enabled": true
+    },
+    {
+      "ip": "192.168.1.10",
+      "enabled": true
+    },
+    {
+      "ip": "192.168.1.60",
+      "enabled": true
+    }
+  ],
+  "mute_until": 0,
+  "maintenance_until": 0
+}

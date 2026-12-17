@@ -1,0 +1,17 @@
+[Unit]
+Description=honk transparent proxy (router mode)
+After=network-online.target pppoe.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=HONK_QUIC_GSO=1
+Environment=TOKIO_WORKER_THREADS=4
+ExecStart=/usr/local/bin/honk-core -c /etc/honk/config.dae
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=524288
+
+[Install]
+WantedBy=multi-user.target

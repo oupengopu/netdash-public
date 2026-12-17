@@ -1,0 +1,11 @@
+[Unit]
+Description=Kea DHCP fake-death watchdog
+After=network.target kea-dhcp4-server.service
+Wants=kea-dhcp4-server.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kea-watchdog.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6

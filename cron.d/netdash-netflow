@@ -1,0 +1,2 @@
+# netdash NetFlow 文件清理（保留 3 天）
+17 4 * * * root find /var/lib/nfdump -type f -name 'nfcapd.*' -mtime +3 -delete

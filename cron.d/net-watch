@@ -1,0 +1,5 @@
+MAILTO=""
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# 网络巡检 + 微信告警（每 5 分钟）
+*/5 * * * * root /usr/local/bin/netdash-cron-run.sh net-watch /usr/local/bin/net-watch.sh

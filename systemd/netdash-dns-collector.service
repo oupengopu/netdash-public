@@ -1,0 +1,16 @@
+[Unit]
+Description=netdash passive DNS collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/netdash-dns-collector.py
+Restart=always
+RestartSec=5
+MemoryMax=64M
+CPUQuota=10%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

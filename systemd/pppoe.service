@@ -1,0 +1,14 @@
+[Unit]
+Description=PPPoE WAN connection (honk router)
+After=network.target honk-ifup.service
+Wants=network.target honk-ifup.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/pppd call pppoe nodetach
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

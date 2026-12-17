@@ -1,0 +1,14 @@
+[Unit]
+Description=netdash nfcapd (NetFlow collector)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/nfcapd -w /var/lib/nfdump -p 9995 -t 300 -s 100 -I netdash
+Restart=always
+RestartSec=5
+Nice=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+# 复制为 /etc/ppp/peers/pppoe 并填写运营商账号/密码
+# honk 路由器 PPPoE 配置
+plugin rp-pppoe.so
+# WAN 物理口（按实际网卡名修改）
+ens16
+user "your-pppoe-username"
+password "your-pppoe-password"
+noauth
+noipdefault
+defaultroute
+replacedefaultroute
+persist
+maxfail 0
+holdoff 5
+mtu 1492
+mru 1492
+lcp-echo-interval 30
+lcp-echo-failure 10

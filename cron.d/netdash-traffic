@@ -1,0 +1,6 @@
+MAILTO=""
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# 流量统计规则（每 5 分钟 + 开机 45s 后）
+2,7,12,17,22,27,32,37,42,47,52,57 * * * * root /usr/local/bin/netdash-cron-run.sh netdash-traffic /usr/local/bin/netdash-traffic-rules.sh
+@reboot root sleep 45 && /usr/local/bin/netdash-cron-run.sh netdash-traffic /usr/local/bin/netdash-traffic-rules.sh

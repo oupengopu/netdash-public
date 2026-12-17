@@ -1,0 +1,11 @@
+[Unit]
+Description=Set dae0 MTU to 1492 after honk creates it
+After=honk.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for i in $(seq 1 30); do if [ -d /sys/class/net/dae0 ]; then ip link set dae0 mtu 1492 && echo "dae0 MTU set to 1492" && exit 0; fi; sleep 1; done; echo "dae0 not found"; exit 1'
+
+[Install]
+WantedBy=multi-user.target

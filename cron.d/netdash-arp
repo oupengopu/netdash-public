@@ -1,0 +1,6 @@
+MAILTO=""
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# 静态 ARP 重放（每 5 分钟 + 开机 30s 后）
+1,6,11,16,21,26,31,36,41,46,51,56 * * * * root /usr/local/bin/netdash-cron-run.sh netdash-arp /usr/bin/python3 /usr/local/bin/netdash.py --apply-arp
+@reboot root sleep 30 && /usr/local/bin/netdash-cron-run.sh netdash-arp /usr/bin/python3 /usr/local/bin/netdash.py --apply-arp

@@ -1,0 +1,14 @@
+[Unit]
+Description=netdash softflowd (NetFlow exporter, ens17 -> localhost:9995)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/sbin/softflowd -d -i ens17 -n 192.168.1.46:9995 -v 9 -s 100 -t tcp=20 -t tcp.fin=10 -t udp=20 -t icmp=20 -t general=30 -t maxlife=60 -t expint=5
+Restart=always
+RestartSec=5
+Nice=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

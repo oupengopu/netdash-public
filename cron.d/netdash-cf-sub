@@ -1,0 +1,1 @@
+4,19,34,49 * * * * root /usr/local/bin/netdash-cf-sub.sh >>/var/log/netdash-cf-sub.log 2>&1

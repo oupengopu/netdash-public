@@ -1,0 +1,15 @@
+[Unit]
+Description=honk router NAT + MSS clamp
+After=network-online.target pppoe.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# 等待 ppp0 出现且拿到 IPv4 地址（最多 90 秒）
+# 注意：ip -br addr 输出不含 "inet" 字样，必须用 IP 正则
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 90); do if [ -d /sys/class/net/ppp0 ] && ip -br addr show ppp0 2>/dev/null | grep -qE "[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"; then exit 0; fi; sleep 1; done; echo "ppp0 not ready after 90s"; exit 1'
+ExecStart=/usr/local/bin/honk-nat-setup.sh
+
+[Install]
+WantedBy=multi-user.target

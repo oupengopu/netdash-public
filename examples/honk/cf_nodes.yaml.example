@@ -1,0 +1,9 @@
+port: 7890
+socks-port: 7891
+allow-lan: true
+mode: Rule
+log-level: info
+external-controller: 127.0.0.1:9090
+proxies:
+  - {name: example-node-1, type: hysteria2, server: node1.example.com, port: 443, password: "change-me", sni: example.com, skip-cert-verify: true}
+  - {name: example-node-2, type: vless, server: node2.example.com, port: 443, uuid: "00000000-0000-0000-0000-000000000000", tls: true, servername: example.com, network: ws, ws-opts: {path: "/", headers: {Host: example.com}}}

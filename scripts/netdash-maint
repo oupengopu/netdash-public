@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""维护模式：告警静默到指定时间，到期自动失效（不删字段，检查按时间判断）。
+用法:
+  netdash-maint start [分钟] [原因]   默认 60 分钟
+  netdash-maint end
+  netdash-maint status
+"""
+import json
+import os
+import sys
+import time
+
+ALERTS = os.environ.get("NETDASH_ALERTS_FILE", "/etc/netdash/alerts.json")
+LOCK = "/var/lock/netdash-alerts.lock"
+
+
+def load():
+    try:
+        with open(ALERTS, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def save(d):
+    try:
+        os.makedirs(os.path.dirname(ALERTS) or "/etc/netdash", exist_ok=True)
+        tmp = ALERTS + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ALERTS)
+    except Exception as e:
+        print("save failed: %s" % e, file=sys.stderr)
+        sys.exit(1)
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    d = load()
+    if cmd == "start":
+        try:
+            mins = float(sys.argv[2]) if len(sys.argv) > 2 else 60.0
+        except Exception:
+            mins = 60.0
+        if mins < 1:
+            mins = 1.0
+        if mins > 720:
+            mins = 720.0
+        reason = sys.argv[3] if len(sys.argv) > 3 else "手动维护"
+        until = int(time.time() + mins * 60)
+        d["maintenance_until"] = until
+        d["maintenance_reason"] = reason
+        save(d)
+        print("维护模式已开启 %g 分钟，至 %s（%s）" % (mins, time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(until)), reason))
+    elif cmd == "end":
+        d["maintenance_until"] = 0
+        d["maintenance_reason"] = ""
+        save(d)
+        print("维护模式已结束")
+    elif cmd == "status":
+        try:
+            until = int(d.get("maintenance_until") or 0)
+        except Exception:
+            until = 0
+        now = int(time.time())
+        if until > now:
+            print("维护中，剩余 %d 分钟，至 %s（%s）" % ((until - now + 59) // 60, time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(until)), d.get("maintenance_reason") or ""))
+        else:
+            print("未开启维护模式")
+    else:
+        print("usage: netdash-maint start [分钟] [原因] | end | status")
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

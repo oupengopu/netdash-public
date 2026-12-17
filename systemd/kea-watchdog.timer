@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Kea DHCP fake-death watchdog every minute
+[Timer]
+OnBootSec=120s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=kea-watchdog.service
+[Install]
+WantedBy=timers.target

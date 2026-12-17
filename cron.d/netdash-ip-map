@@ -1,0 +1,1 @@
+20 4 * * * root /usr/local/bin/netdash-ip-map.py >>/var/log/netdash-ip-map.log 2>&1

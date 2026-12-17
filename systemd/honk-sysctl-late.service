@@ -1,0 +1,17 @@
+[Unit]
+Description=Apply honk sysctl AFTER honk starts (honk resets rmem/wmem)
+# 关键：必须在 honk 之后运行
+After=systemd-modules-load.service honk.service pppoe.service
+Wants=systemd-modules-load.service honk.service
+# 不阻塞启动流程
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# 等 honk 完全启动（它会在启动时重置 rmem_max）
+ExecStartPre=/bin/sleep 8
+ExecStart=/usr/local/bin/honk-sysctl-fix.sh
+
+[Install]
+WantedBy=multi-user.target
